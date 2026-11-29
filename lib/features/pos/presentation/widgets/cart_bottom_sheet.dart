@@ -6,8 +6,16 @@ import '../../data/repositories/order_repository.dart';
 import '../../../../core/di/injection.dart';
 import '../bloc/cart_state.dart';
 
-class CartBottomSheet extends StatelessWidget {
+class CartBottomSheet extends StatefulWidget {
   const CartBottomSheet({super.key});
+
+  @override
+  State<CartBottomSheet> createState() => _CartBottomSheetState();
+}
+
+class _CartBottomSheetState extends State<CartBottomSheet> {
+  // State lokal untuk pilihan metode pembayaran ('Tunai' atau 'QRIS')
+  String selectedPaymentMethod = 'Tunai';
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +26,6 @@ class CartBottomSheet extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: BlocBuilder<CartBloc, CartState>(
-        
         builder: (context, state) {
           return Column(
             mainAxisSize: MainAxisSize.min,
@@ -55,18 +62,18 @@ class CartBottomSheet extends StatelessWidget {
                   ),
                 ],
               ),
-              const Divider(height: 24),
+              const Divider(height: 20),
 
               // List Item di Keranjang
               ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 300),
+                constraints: const BoxConstraints(maxHeight: 220),
                 child: ListView.builder(
                   shrinkWrap: true,
                   itemCount: state.items.length,
                   itemBuilder: (context, index) {
                     final cartItem = state.items[index];
                     return Container(
-                      margin: const EdgeInsets.only(bottom: 12),
+                      margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: Colors.brown.shade50.withOpacity(0.5),
@@ -75,7 +82,6 @@ class CartBottomSheet extends StatelessWidget {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          // Info Produk
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,43 +90,43 @@ class CartBottomSheet extends StatelessWidget {
                                   cartItem.product.name,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 15,
+                                    fontSize: 14,
                                   ),
                                 ),
                                 Text(
                                   '${cartItem.product.size} - Rp ${cartItem.product.price.toStringAsFixed(0)}',
                                   style: TextStyle(
                                     color: Colors.grey.shade700,
-                                    fontSize: 13,
+                                    fontSize: 12,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-
-                          // Tombol Kontrol Kuantitas (- [angka] +)
                           Row(
                             children: [
                               IconButton(
-                                icon: const Icon(Icons.remove_circle_outline,
-                                    color: Colors.brown),
+                                constraints: const BoxConstraints(),
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                                icon: const Icon(Icons.remove_circle_outline, color: Colors.brown, size: 20),
                                 onPressed: () {
-  context.read<CartBloc>().add(RemoveFromCart(cartItem.product));
-},
+                                  context.read<CartBloc>().add(RemoveFromCart(cartItem.product));
+                                },
                               ),
                               Text(
                                 '${cartItem.quantity}',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 16,
+                                  fontSize: 15,
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.add_circle_outline,
-                                    color: Colors.brown),
+                                constraints: const BoxConstraints(),
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                                icon: const Icon(Icons.add_circle_outline, color: Colors.brown, size: 20),
                                 onPressed: () {
-  context.read<CartBloc>().add(AddToCart(cartItem.product));
-},
+                                  context.read<CartBloc>().add(AddToCart(cartItem.product));
+                                },
                               ),
                             ],
                           ),
@@ -130,87 +136,111 @@ class CartBottomSheet extends StatelessWidget {
                   },
                 ),
               ),
+              const Divider(height: 20),
 
-              const Divider(height: 24),
-
-              // Rincian Total Harga
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Subtotal', style: TextStyle(color: Colors.grey)),
-                  Text('Rp ${state.totalPrice.toStringAsFixed(0)}',
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                ],
+              // Pilihan Metode Pembayaran (Tunai / QRIS)
+              const Text(
+                'Metode Pembayaran:',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.brown),
               ),
               const SizedBox(height: 8),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Pajak', style: TextStyle(color: Colors.grey)),
-                  const Text('Termasuk',
-                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  Expanded(
+                    child: ChoiceChip(
+                      label: const Center(child: Text('Tunai (Cash)')),
+                      selected: selectedPaymentMethod == 'Tunai',
+                      selectedColor: Colors.brown.shade100,
+                      labelStyle: TextStyle(
+                        color: selectedPaymentMethod == 'Tunai' ? Colors.brown.shade900 : Colors.black,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      onSelected: (selected) {
+                        setState(() {
+                          selectedPaymentMethod = 'Tunai';
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ChoiceChip(
+                      label: const Center(child: Text('QRIS (Barcode)')),
+                      selected: selectedPaymentMethod == 'QRIS',
+                      selectedColor: Colors.green.shade100,
+                      labelStyle: TextStyle(
+                        color: selectedPaymentMethod == 'QRIS' ? Colors.green.shade900 : Colors.black,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      onSelected: (selected) {
+                        setState(() {
+                          selectedPaymentMethod = 'QRIS';
+                        });
+                      },
+                    ),
+                  ),
                 ],
               ),
-              const Divider(height: 24),
+              const SizedBox(height: 10),
+
+
+              const Divider(height: 16),
+
+              // Rincian Total
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
-                    'Total',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    'Total Pembayaran',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   Text(
                     'Rp ${state.totalPrice.toStringAsFixed(0)}',
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: Colors.green,
+                      color: Color(0xFF1E6B45),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
 
-              // Tombol Proses Pembayaran (Checkout)
+              // Tombol Proses Pembayaran
               SizedBox(
                 width: double.infinity,
-                height: 50,
+                height: 48,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1E6B45), // Hijau Teh Solo
+                    backgroundColor: const Color(0xFF1E6B45),
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  // Ganti bagian onPressed pada tombol Proses Pembayaran dengan kode ini:
- onPressed: state.items.isEmpty
+                  onPressed: state.items.isEmpty
                       ? null
                       : () async {
                           try {
                             final orderRepo = sl<OrderRepository>();
                             
-                            // 1. Simpan ke database Drift
+                            // Eksekusi checkout dengan metode pembayaran dinamis (Tunai / QRIS)
                             await orderRepo.checkout(
                               items: state.items,
                               totalAmount: state.totalPrice,
-                              paymentMethod: 'Tunai',
+                              paymentMethod: selectedPaymentMethod, // <--- Dinamis sesuai pilihan!
                               amountTendered: state.totalPrice,
-                              cashierName: 'Kasir Nabila',
+                              cashierName: 'Owner / Kasir',
                             );
 
                             if (!context.mounted) return;
 
-                            // 2. Tutup modal secara manual sekali saja
                             Navigator.pop(context);
-
-                            // 3. Kosongkan keranjang setelah modal tertutup
                             context.read<CartBloc>().add(ClearCart());
 
-                            // 4. Munculkan notifikasi sukses
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Transaksi Berhasil Disimpan! 🎉'),
+                              SnackBar(
+                                content: Text('Transaksi Berhasil ($selectedPaymentMethod)! 🎉'),
                                 backgroundColor: Colors.green,
                               ),
                             );
@@ -229,11 +259,10 @@ class CartBottomSheet extends StatelessWidget {
                     children: [
                       Text(
                         'Proses Pembayaran',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                       ),
                       SizedBox(width: 8),
-                      Icon(Icons.arrow_forward),
+                      Icon(Icons.arrow_forward, size: 18),
                     ],
                   ),
                 ),

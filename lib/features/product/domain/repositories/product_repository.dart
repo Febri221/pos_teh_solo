@@ -6,4 +6,6 @@ abstract class ProductRepository {
 
 
   Future<void> addProduct(String name, String size, double price, int stock);
+
+  Stream<List<ProductEntityData>> watchProducts();
 }

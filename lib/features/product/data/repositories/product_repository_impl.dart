@@ -10,13 +10,13 @@ class ProductRepositoryImpl implements ProductRepository {
 
   @override
   Future<List<ProductEntityData>> getProducts() async {
-    
     await localDataSource.seedInitialProducts();
     return await localDataSource.getAllProducts();
   }
 
   @override
-  Future<void> addProduct(String name, String size, double price, int stock) async {
+  Future<void> addProduct(
+      String name, String size, double price, int stock) async {
     final companion = ProductsCompanion.insert(
       name: name,
       size: size,
@@ -24,5 +24,11 @@ class ProductRepositoryImpl implements ProductRepository {
       stock: Value(stock),
     );
     await localDataSource.insertProduct(companion);
+  }
+
+  @override
+  Stream<List<ProductEntityData>> watchProducts() async* {
+    await localDataSource.seedInitialProducts();
+    yield* localDataSource.watchAllProducts();
   }
 }

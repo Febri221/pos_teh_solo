@@ -6,9 +6,10 @@ class InventoryLocalDataSource {
 
   InventoryLocalDataSource(this.database);
 
-  // Ambil semua produk untuk dimonitor stoknya
   Future<List<ProductEntityData>> getInventoryProducts() async {
-    return await database.select(database.products).get();
+    return await (database.select(database.products)
+          ..where((p) => p.isActive.equals(true)))
+        .get();
   }
 
   // Kirim data opname (Catat selisih & update stok produk secara atomic transaction)
@@ -19,7 +20,8 @@ class InventoryLocalDataSource {
     required String reason,
     required String cashierName,
   }) async {
-    final discrepancy = actualStock - systemStock; // Selisih (bisa minus atau plus)
+    final discrepancy =
+        actualStock - systemStock; // Selisih (bisa minus atau plus)
     final now = DateTime.now();
 
     await database.transaction(() async {
@@ -45,5 +47,32 @@ class InventoryLocalDataSource {
         ),
       );
     });
+  }
+
+  Future<void> addNewProduct({
+    required String name,
+    required String size,
+    required double price,
+    required int initialStock,
+  }) async {
+    await database.into(database.products).insert(
+          ProductsCompanion.insert(
+            name: name,
+            size: size,
+            price: price,
+            stock: Value(initialStock),
+            isActive: const Value(true),
+          ),
+        );
+  }
+
+  Future<void> deleteProduct(int productId) async {
+    await (database.update(database.products)
+          ..where((p) => p.id.equals(productId)))
+        .write(
+      const ProductsCompanion(
+        isActive: Value(false),
+      ),
+    );
   }
 }

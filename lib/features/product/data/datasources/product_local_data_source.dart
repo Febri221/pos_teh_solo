@@ -48,4 +48,10 @@ class ProductLocalDataSource {
       });
     }
   }
+
+  Stream<List<ProductEntityData>> watchAllProducts() {
+    return (database.select(database.products)
+          ..where((p) => p.isActive.equals(true)))
+        .watch();
+  }
 }
