@@ -1,16 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'package:teh_solo_pos/core/di/injection.dart';
 import 'package:teh_solo_pos/features/auth/presentation/screens/login_screen.dart';
-import '../bloc/cart_state.dart';
-import 'package:teh_solo_pos/features/pos/presentation/bloc/cart_event.dart';
+import 'package:teh_solo_pos/features/product/presentation/bloc/product_bloc.dart';
 import 'package:teh_solo_pos/features/product/presentation/bloc/product_event.dart';
 import 'package:teh_solo_pos/features/product/presentation/bloc/product_state.dart';
-import '../../../../core/di/injection.dart';
-import '../../../product/presentation/bloc/product_bloc.dart';
+
 import '../bloc/cart_bloc.dart';
+import '../bloc/cart_event.dart';
+import '../bloc/cart_state.dart';
 import '../widgets/cart_bottom_sheet.dart';
 
-class CashierScreen extends StatefulWidget { // Ubah jadi StatefulWidget
+import '../widgets/cart_floating_bar_widget.dart';
+import '../widgets/cashier_colors_widget.dart';
+import '../widgets/cashier_header_widget.dart';
+import '../widgets/product_grid_widget.dart';
+import '../widgets/product_section_header_widget.dart';
+import '../widgets/product_size_filter_widget.dart';
+
+class CashierScreen extends StatefulWidget {
   const CashierScreen({super.key});
 
   @override
@@ -18,283 +27,131 @@ class CashierScreen extends StatefulWidget { // Ubah jadi StatefulWidget
 }
 
 class _CashierScreenState extends State<CashierScreen> {
-  // State untuk filter ukuran yang sedang aktif
-  String selectedFilter = 'Semua';
-  final List<String> filterOptions = ['Semua', 'Regular', 'Jumbo', 'Kecil', 'Sedang', 'Besar'];
+  String _selectedFilter = 'Semua';
 
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
         BlocProvider<ProductBloc>(
-          create: (context) => sl<ProductBloc>()..add(LoadProducts()),
+          create: (_) => sl<ProductBloc>()..add(LoadProducts()),
         ),
-        BlocProvider<CartBloc>(
-          create: (context) => sl<CartBloc>(),
-        ),
+        BlocProvider<CartBloc>(create: (_) => sl<CartBloc>()),
       ],
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8F9FA),
-        appBar: AppBar(
-          title: const Text(
-            'POS Teh Solo - Kasir',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          backgroundColor: Colors.brown,
-          foregroundColor: Colors.white,
-          actions: [
-            Builder(
-              builder: (context) => IconButton(
-                icon: const Icon(Icons.refresh),
-                onPressed: () {
-                  context.read<ProductBloc>().add(LoadProducts());
-                },
+        backgroundColor: CashierColors.canvas,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              CashierHeader(onLogout: _logout),
+              ProductSizeFilter(
+                selectedFilter: _selectedFilter,
+                onSelected: (value) => setState(() => _selectedFilter = value),
               ),
-            ),
-          ],
-        ),
-        body: BlocBuilder<ProductBloc, ProductState>(
-          builder: (context, state) {
-            if (state is ProductLoading) {
-              return const Center(child: CircularProgressIndicator());
-            } else if (state is ProductLoaded) {
-              final allProducts = state.products;
-              
-              // LOGIKA FILTER BERDASARKAN UKURAN
-              final products = selectedFilter == 'Semua'
-                  ? allProducts
-                  : allProducts.where((p) => p.size.toLowerCase() == selectedFilter.toLowerCase()).toList();
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // --- FILTER CHIPS HORIZONTAL (Alat Filter Ukuran) ---
-                  Container(
-                    height: 60,
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: filterOptions.length,
-                      itemBuilder: (context, index) {
-                        final filter = filterOptions[index];
-                        final isSelected = selectedFilter == filter;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip( // Atau pakai ChoiceChip / FilterChip kustom
-                            label: Text(filter),
-                            selected: isSelected,
-                            selectedColor: const Color(0xFF1E6B45),
-                            labelStyle: TextStyle(
-                              color: isSelected ? Colors.white : Colors.black87,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            backgroundColor: Colors.white,
-                            onSelected: (bool selected) {
-                              setState(() {
-                                selectedFilter = filter;
-                              });
-                            },
+              Expanded(
+                child: BlocBuilder<ProductBloc, ProductState>(
+                  builder: (context, state) {
+                    if (state is ProductLoading) {
+                      return const Center(
+                        child: CircularProgressIndicator(
+                            color: CashierColors.green),
+                      );
+                    }
+                    if (state is ProductError) {
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            'Gagal memuat produk: ${state.message}',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: CashierColors.text),
                           ),
-                        );
-                      },
-                    ),
-                  ),
+                        ),
+                      );
+                    }
+                   if (state is ProductLoaded) {
+                      // Fungsi helper normalisasi agar selaras dengan ProductCardWidget
+                      String normalizeSize(String size) {
+                        final normalized = size.toLowerCase();
+                        if (normalized.contains('jumbo') || normalized.contains('besar')) return 'jumbo';
+                        if (normalized.contains('sedang')) return 'sedang';
+                        return 'kecil'; // 'regular' atau teks lain otomatis masuk kategori kecil
+                      }
 
-                  // --- GRID PRODUK YANG SUDAH DIFILTER ---
-                  Expanded(
-                    child: products.isEmpty
-                        ? const Center(child: Text('Tidak ada produk untuk ukuran ini.'))
-                        : Stack(
-                            children: [
-                              GridView.builder(
-                                padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-                                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 2,
-                                  childAspectRatio: 0.95,
-                                  crossAxisSpacing: 12,
-                                  mainAxisSpacing: 12,
-                                ),
-                                itemCount: products.length,
-                                itemBuilder: (context, index) {
-                                  final product = products[index];
-                                  return InkWell(
-                                    onTap: () {
-                                      context.read<CartBloc>().add(AddToCart(product));
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text('+1 ${product.name} (${product.size})'),
-                                          duration: const Duration(milliseconds: 400),
-                                          backgroundColor: Colors.brown.shade700,
-                                        ),
-                                      );
-                                    },
-                                    borderRadius: BorderRadius.circular(16),
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        border: Border.all(color: Colors.brown.shade100),
-                                        borderRadius: BorderRadius.circular(16),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.brown.withOpacity(0.04),
-                                            blurRadius: 8,
-                                            offset: const Offset(0, 4),
-                                          ),
-                                        ],
-                                      ),
-                                      padding: const EdgeInsets.all(12),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Container(
-                                                padding: const EdgeInsets.all(8),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.brown.shade50,
-                                                  borderRadius: BorderRadius.circular(10),
-                                                ),
-                                                child: const Text('🍵', style: TextStyle(fontSize: 20)),
-                                              ),
-                                              const SizedBox(height: 8),
-                                              Text(
-                                                product.name,
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 15,
-                                                  color: Colors.black87,
-                                                ),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.brown.shade100,
-                                                  borderRadius: BorderRadius.circular(4),
-                                                ),
-                                                child: Text(
-                                                  product.size,
-                                                  style: TextStyle(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Colors.brown.shade800,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          Row(
-                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                            children: [
-                                              Text(
-                                                'Rp ${product.price.toStringAsFixed(0)}',
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                  color: Color(0xFF1E6B45),
-                                                  fontSize: 14,
-                                                ),
-                                              ),
-                                              Text(
-                                                'Stok: ${product.stock}',
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  color: Colors.grey.shade600,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
+                      final targetFilter = _selectedFilter == 'Semua'
+                          ? 'semua'
+                          : _selectedFilter.split('·').first.trim().toLowerCase();
 
-                              // --- FLOATING BOTTOM BAR KERANJANG ---
-                              Positioned(
-                                left: 16,
-                                right: 16,
-                                bottom: 16,
-                                child: BlocBuilder<CartBloc, CartState>(
-                                  builder: (context, state) {
-                                    if (state.items.isEmpty) {
-                                      return const SizedBox.shrink();
-                                    }
+                      final products = _selectedFilter == 'Semua'
+                          ? state.products
+                          : state.products.where((product) {
+                              return normalizeSize(product.size.toString()) == targetFilter;
+                            }).toList();
 
-                                    return ElevatedButton(
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: const Color(0xFF113F29),
-                                        foregroundColor: Colors.white,
-                                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(16),
-                                        ),
-                                        elevation: 6,
-                                      ),
-                                      onPressed: () async {
-                                        await showModalBottomSheet(
-                                          context: context,
-                                          isScrollControlled: true,
-                                          backgroundColor: Colors.transparent,
-                                          builder: (_) => BlocProvider.value(
-                                            value: context.read<CartBloc>(),
-                                            child: const CartBottomSheet(),
-                                          ),
-                                        );
-                                      },
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Container(
-                                                padding: const EdgeInsets.all(6),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.white.withOpacity(0.2),
-                                                  borderRadius: BorderRadius.circular(8),
-                                                ),
-                                                child: const Icon(Icons.shopping_cart, size: 20),
-                                              ),
-                                              const SizedBox(width: 12),
-                                              Text(
-                                                'Lihat Pesanan (${state.totalItemCount})',
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 15,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          Text(
-                                            'Rp ${state.totalPrice.toStringAsFixed(0)}',
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 16,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    );
+                      return Column(
+                        children: [
+                          ProductSectionHeader(productCount: products.length),
+                          Expanded(
+                            child: Stack(
+                              children: [
+                                ProductGrid(
+                                  products: products,
+                                  onProductTap: (product) {
+                                    context
+                                        .read<CartBloc>()
+                                        .add(AddToCart(product));
                                   },
                                 ),
-                              ),
-                            ],
+                                Positioned(
+                                  left: 16,
+                                  right: 16,
+                                  bottom: 12,
+                                  child: BlocBuilder<CartBloc, CartState>(
+                                    builder: (cartContext, cartState) =>
+                                        CartFloatingBar(
+                                      itemCount: cartState.totalItemCount,
+                                      totalPrice: cartState.totalPrice,
+                                      onPressed: () => _openCart(cartContext),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                  ),
-                ],
-              );
-            } else if (state is ProductError) {
-              return Center(child: Text('Error: ${state.message}'));
-            }
-            return const SizedBox.shrink();
-          },
+                        ],
+                      );
+                    }
+                    return const SizedBox.shrink();
+                  },
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  void _logout() {
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (_) => false,
+    );
+  }
+
+  Future<void> _openCart(BuildContext blocContext) async {
+    await showModalBottomSheet<void>(
+      context: blocContext,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => BlocProvider.value(
+        value: blocContext.read<CartBloc>(),
+        child: const CartBottomSheet(),
+      ),
+    );
+    if (!blocContext.mounted) return;
+    blocContext.read<ProductBloc>().add(LoadProducts());
   }
 }

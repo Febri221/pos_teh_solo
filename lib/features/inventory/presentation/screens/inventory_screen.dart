@@ -119,8 +119,6 @@ class _InventoryScreenState extends State<InventoryScreen> {
     final List<String> availableSizes = [
       'Kecil',
       'Sedang',
-      'Besar',
-      'Regular',
       'Jumbo'
     ];
 

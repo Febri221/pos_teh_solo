@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/database/app_database.dart';
-import 'package:intl/intl.dart'; 
+import 'package:intl/intl.dart';
 import 'package:drift/drift.dart' as drift;
+import '../../../../core/services/sync_service.dart';
 
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key});
@@ -15,28 +16,68 @@ class _ReportPageState extends State<ReportScreen> {
   // Ambil instance database dari GetIt
   final AppDatabase _database = sl<AppDatabase>();
 
-  
-Future<List<Order>> _fetchOrders() async {
-  return await (_database.select(_database.orders)
-        ..orderBy([
-          (t) => drift.OrderingTerm.desc(t.createdAt),
-        ]))
-      .get();
-}
+  Future<List<Order>> _fetchOrders() async {
+    return await (_database.select(_database.orders)
+          ..orderBy([
+            (t) => drift.OrderingTerm.desc(t.createdAt),
+          ]))
+        .get();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
-        title: const Text(
-          'Laporan Penjualan',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Row(
+          children: [
+            const Text(
+              'Laporan Penjualan',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+
+            
+          ],
         ),
         backgroundColor: Colors.brown,
         foregroundColor: Colors.white,
         actions: [
+          // Di bagian actions AppBar ReportPage, tambahkan tombol ini:
           IconButton(
+            icon: const Icon(Icons.cloud_upload),
+            tooltip: 'Sinkron ke Cloud',
+            onPressed: () async {
+              try {
+                // Tampilkan loading dialog atau SnackBar proses
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                      content: Text('Sedang menyinkronkan data ke cloud... ⏳')),
+                );
+
+                final syncService = SyncService(sl<AppDatabase>());
+                await syncService.fullSync(); 
+
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content:
+                        Text('Sinkronisasi Berhasil! Data aman di Cloud. ☁️🎉'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+              } catch (e) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content:
+                        Text('Gagal Sinkron: Pastikan internet aktif! ($e)'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
+            },
+          ),
+           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
               setState(() {}); // Refresh data
@@ -56,7 +97,8 @@ Future<List<Order>> _fetchOrders() async {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.receipt_long_outlined, size: 64, color: Colors.grey.shade400),
+                  Icon(Icons.receipt_long_outlined,
+                      size: 64, color: Colors.grey.shade400),
                   const SizedBox(height: 12),
                   Text(
                     'Belum ada transaksi tercatat.',
@@ -75,7 +117,8 @@ Future<List<Order>> _fetchOrders() async {
             itemBuilder: (context, index) {
               final order = orders[index];
               // Format tanggal pakai package intl
-              final formattedDate = DateFormat('dd MMM yyyy, HH:mm').format(order.createdAt);
+              final formattedDate =
+                  DateFormat('dd MMM yyyy, HH:mm').format(order.createdAt);
 
               return Container(
                 margin: const EdgeInsets.only(bottom: 12),
@@ -92,7 +135,8 @@ Future<List<Order>> _fetchOrders() async {
                   ],
                 ),
                 child: ExpansionTile(
-                  tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  tilePadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   title: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -121,10 +165,12 @@ Future<List<Order>> _fetchOrders() async {
                       children: [
                         Text(
                           formattedDate,
-                          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                          style: TextStyle(
+                              fontSize: 12, color: Colors.grey.shade600),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
                             color: Colors.green.shade50,
                             borderRadius: BorderRadius.circular(4),
@@ -132,7 +178,10 @@ Future<List<Order>> _fetchOrders() async {
                           ),
                           child: Text(
                             order.paymentMethod,
-                            style: const TextStyle(fontSize: 11, color: Colors.green, fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                                fontSize: 11,
+                                color: Colors.green,
+                                fontWeight: FontWeight.bold),
                           ),
                         ),
                       ],
@@ -147,7 +196,11 @@ Future<List<Order>> _fetchOrders() async {
                         if (!itemSnapshot.hasData) {
                           return const Padding(
                             padding: EdgeInsets.all(8.0),
-                            child: SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                            child: SizedBox(
+                                height: 20,
+                                width: 20,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2)),
                           );
                         }
                         final items = itemSnapshot.data!;
@@ -159,16 +212,22 @@ Future<List<Order>> _fetchOrders() async {
                               const Divider(),
                               const Text(
                                 'Detail Produk:',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.grey),
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                    color: Colors.grey),
                               ),
                               const SizedBox(height: 6),
                               ...items.map((item) => Padding(
                                     padding: const EdgeInsets.only(bottom: 4),
                                     child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Text('${item.productName} (${item.size}) x${item.quantity}'),
-                                        Text('Rp ${item.subtotal.toStringAsFixed(0)}'),
+                                        Text(
+                                            '${item.productName} (${item.size}) x${item.quantity}'),
+                                        Text(
+                                            'Rp ${item.subtotal.toStringAsFixed(0)}'),
                                       ],
                                     ),
                                   )),

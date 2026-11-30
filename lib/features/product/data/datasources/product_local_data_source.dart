@@ -27,7 +27,7 @@ class ProductLocalDataSource {
           [
             ProductsCompanion.insert(
               name: 'Teh Solo Original',
-              size: 'Regular',
+              size: 'Kecil', // Ganti dari Regular jadi Kecil
               price: 3000,
               stock: const Value(100),
             ),
@@ -39,7 +39,7 @@ class ProductLocalDataSource {
             ),
             ProductsCompanion.insert(
               name: 'Teh Solo Lemon',
-              size: 'Regular',
+              size: 'Sedang', // Ganti dari Regular jadi Sedang
               price: 4000,
               stock: const Value(80),
             ),
