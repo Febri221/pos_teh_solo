@@ -27,139 +27,126 @@ class _MainNavigationPageState extends State<MainNavigationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Menggunakan IndexedStack agar state halaman (seperti keranjang kasir)
-      // tidak hilang saat kasir bolak-balik pindah tab menu bawah.
+      
       body: IndexedStack(
         index: _currentIndex,
         children: _pages,
       ),
 
-      
-bottomNavigationBar: Container(
-  decoration: BoxDecoration(
-    color: Colors.white,
-    border: const Border(
-      top: BorderSide(
-        color: Color(0xFFECEAE7),
-        width: 1,
-      ),
-    ),
-    boxShadow: [
-      BoxShadow(
-        color: Colors.black.withOpacity(0.05),
-        blurRadius: 16,
-        offset: const Offset(0, -4),
-      ),
-    ],
-  ),
-  padding: const EdgeInsets.symmetric(
-    horizontal: 12,
-    vertical: 8,
-  ),
-  child: SafeArea(
-    top: false,
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
-      children: [
-        _buildNavItem(
-          index: 0,
-          icon: Icons.storefront_outlined,
-          activeIcon: Icons.storefront,
-          label: 'Cashier',
-        ),
-        _buildNavItem(
-          index: 1,
-          icon: Icons.inventory_2_outlined,
-          activeIcon: Icons.inventory_2_outlined,
-          label: 'Inventory',
-        ),
-        _buildNavItem(
-          index: 2,
-          icon: Icons.bar_chart_outlined,
-          activeIcon: Icons.bar_chart_outlined,
-          label: 'Report',
-        ),
-        _buildNavItem(
-          index: 3,
-          icon: Icons.access_time_outlined,
-          activeIcon: Icons.access_time_outlined,
-          label: 'Shift',
-        ),
-      ],
-    ),
-  ),
-),
-
-    );
-  }
-
-  
-
-
-Widget _buildNavItem({
-  required int index,
-  required IconData icon,
-  required IconData activeIcon,
-  required String label,
-}) {
-  final bool isActive = _currentIndex == index;
-
-  return Expanded(
-    child: Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        splashColor: const Color(0xFF1E6B45).withOpacity(0.08),
-        highlightColor: Colors.transparent,
-        onTap: () {
-          if (_currentIndex == index) return;
-
-          setState(() {
-            _currentIndex = index;
-          });
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: isActive
-                ? const Color(0xFFEDF4ED)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: const Border(
+            top: BorderSide(
+              color: Color(0xFFECEAE7),
+              width: 1,
+            ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 16,
+              offset: const Offset(0, -4),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 8,
+        ),
+        child: SafeArea(
+          top: false,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              Icon(
-                isActive ? activeIcon : icon,
-                color: isActive
-                    ? const Color(0xFF1E6B45)
-                    : const Color(0xFF756F69),
-                size: 20,
+              _buildNavItem(
+                index: 0,
+                icon: Icons.storefront_outlined,
+                activeIcon: Icons.storefront,
+                label: 'Cashier',
               ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: isActive
-                      ? FontWeight.w700
-                      : FontWeight.w600,
-                  color: isActive
-                      ? const Color(0xFF1E6B45)
-                      : const Color(0xFF756F69),
-                ),
+              _buildNavItem(
+                index: 1,
+                icon: Icons.inventory_2_outlined,
+                activeIcon: Icons.inventory_2_outlined,
+                label: 'Inventory',
+              ),
+              _buildNavItem(
+                index: 2,
+                icon: Icons.bar_chart_outlined,
+                activeIcon: Icons.bar_chart_outlined,
+                label: 'Report',
+              ),
+              _buildNavItem(
+                index: 3,
+                icon: Icons.access_time_outlined,
+                activeIcon: Icons.access_time_outlined,
+                label: 'Shift',
               ),
             ],
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
+  Widget _buildNavItem({
+    required int index,
+    required IconData icon,
+    required IconData activeIcon,
+    required String label,
+  }) {
+    final bool isActive = _currentIndex == index;
 
+    return Expanded(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          splashColor: const Color(0xFF1E6B45).withOpacity(0.08),
+          highlightColor: Colors.transparent,
+          onTap: () {
+            if (_currentIndex == index) return;
 
+            setState(() {
+              _currentIndex = index;
+            });
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(
+              color: isActive ? const Color(0xFFEDF4ED) : Colors.transparent,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  isActive ? activeIcon : icon,
+                  color: isActive
+                      ? const Color(0xFF1E6B45)
+                      : const Color(0xFF756F69),
+                  size: 20,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
+                    color: isActive
+                        ? const Color(0xFF1E6B45)
+                        : const Color(0xFF756F69),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 // Widget sementara untuk halaman yang belum dibuat (Placeholder)

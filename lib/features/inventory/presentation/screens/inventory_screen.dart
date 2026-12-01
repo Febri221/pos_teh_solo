@@ -1,7 +1,15 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/di/injection.dart';
 import '../../../../core/database/app_database.dart';
 import '../../data/datasources/inventory_local_data_source.dart';
+import '../widgets/inventory_notification_widget.dart';
+import '../widgets/inventory_header_widget.dart';
+import '../widgets/low_stock_banner_widget.dart';
+import '../widgets/inventory_product_item_widget.dart';
+import '../widgets/add_product_bottom_sheet_widget.dart';
+import '../widgets/stock_opname_dialog_widget.dart';
+import '../widgets/delete_product_dialog_widget.dart';
 
 class InventoryScreen extends StatefulWidget {
   const InventoryScreen({super.key});
@@ -14,364 +22,284 @@ class _InventoryScreenState extends State<InventoryScreen> {
   final InventoryLocalDataSource _inventoryDataSource =
       sl<InventoryLocalDataSource>();
 
-  // Fungsi ambil data produk inventori
-  Future<List<ProductEntityData>> _loadInventory() async {
-    return await _inventoryDataSource.getInventoryProducts();
+  late Future<List<ProductEntityData>> _inventoryFuture;
+
+  static const Color _green = Color(0xFF1E6B45);
+  static const Color _background = Color(0xFFF8F9FA);
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshInventory();
   }
 
-  // Dialog Form untuk Input Opname Fisik
-  void _showOpnameDialog(ProductEntityData product) {
-    final TextEditingController actualStockController =
-        TextEditingController(text: product.stock.toString());
-    final TextEditingController reasonController =
-        TextEditingController(text: 'Opname Rutin');
+  // =========================
+  // DATA
+  // =========================
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Opname Stok: ${product.name} (${product.size})'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Stok Sistem saat ini: ${product.stock}',
-                style: const TextStyle(color: Colors.grey)),
-            const SizedBox(height: 16),
-            TextField(
-              controller: actualStockController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Jumlah Stok Fisik Riil',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: reasonController,
-              decoration: const InputDecoration(
-                labelText: 'Alasan / Keterangan (Mis: Tumpah, Basi)',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Batal', style: TextStyle(color: Colors.grey)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1E6B45),
-                foregroundColor: Colors.white),
-            onPressed: () async {
-              final int? actualStock =
-                  int.tryParse(actualStockController.text.trim());
-              if (actualStock == null) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('Masukkan angka stok yang valid!')));
-                return;
-              }
+  void _refreshInventory() {
+    _inventoryFuture = _inventoryDataSource.getInventoryProducts();
+  }
 
-              try {
-                // Eksekusi Opname via DataSource
-                await _inventoryDataSource.submitStockOpname(
-                  productId: product.id,
-                  systemStock: product.stock,
-                  actualStock: actualStock,
-                  reason: reasonController.text.trim(),
-                  cashierName:
-                      'Owner / Mamak', // Bisa dinamis sesuai user login nanti
-                );
+  void _reload() {
+    setState(() {
+      _refreshInventory();
+    });
+  }
 
-                Navigator.pop(context); // Tutup dialog
-                setState(() {}); // Refresh list inventori
+  int _countLowStock(List<ProductEntityData> products) {
+    return products.where((product) => product.stock <= 8).length;
+  }
 
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                      content:
-                          Text('Stok berhasil disesuaikan (Opname Sukses)! 📦'),
-                      backgroundColor: Colors.green),
-                );
-              } catch (e) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                      content: Text('Gagal opname: $e'),
-                      backgroundColor: Colors.red),
-                );
-              }
-            },
-            child: const Text('Simpan Opname'),
-          ),
-        ],
-      ),
+  void _showMessage(
+  String message, {
+  NotificationType type = NotificationType.success,
+}) {
+  InventoryNotification.show(
+    context,
+    message: message,
+    type: type,
+  );
+}
+
+  // =========================
+  // ADD PRODUCT
+  // =========================
+
+  Future<void> _addProduct() async {
+    final input = await AddProductBottomSheet.show(context);
+
+    if (!mounted || input == null) return;
+
+    try {
+      await _inventoryDataSource.addNewProduct(
+        name: input.name,
+        size: input.size,
+        price: input.price,
+        initialStock: 10,
+      );
+
+      if (!mounted) return;
+
+      _reload();
+      _showMessage(
+  'Menu berhasil ditambahkan!',
+  type: NotificationType.success,
+);
+    } catch (e) {
+      if (!mounted) return;
+      _showMessage(
+  'Gagal menambahkan menu!',
+  type: NotificationType.error,
+);
+    }
+  }
+
+  // =========================
+  // STOCK OPNAME
+  // =========================
+
+  Future<void> _opnameProduct(ProductEntityData product) async {
+    final input = await StockOpnameDialog.show(
+      context,
+      productName: product.name,
+      productSize: product.size,
+      systemStock: product.stock,
     );
+
+    if (!mounted || input == null) return;
+
+    try {
+      await _inventoryDataSource.submitStockOpname(
+        productId: product.id,
+        systemStock: product.stock,
+        actualStock: input.actualStock,
+        reason: input.reason,
+        cashierName: 'Owner / Mamak',
+      );
+
+      if (!mounted) return;
+
+      _reload();
+      _showMessage('Stok berhasil disesuaikan!');
+    } catch (e) {
+      if (!mounted) return;
+      _showMessage(
+        'Gagal opname: $e',
+        type: NotificationType.error,
+      );
+    }
   }
 
-  void _showAddProductDialog() {
-    final TextEditingController nameController = TextEditingController();
-    final TextEditingController priceController = TextEditingController();
-    final TextEditingController stockController =
-        TextEditingController(text: '50');
+  // =========================
+  // DELETE PRODUCT
+  // =========================
 
-    // State lokal untuk Dropdown ukuran
-    String selectedSize = 'Sedang';
-    final List<String> availableSizes = [
-      'Kecil',
-      'Sedang',
-      'Jumbo'
-    ];
+  Future<void> _deleteProduct(ProductEntityData product) async {
+    final confirmed = await DeleteProductDialog.show(
+      context,
+      productName: product.name,
+      productSize: product.size,
+    );
 
-    showDialog(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        // Wajib pakai StatefulBuilder agar dropdown bisa dirender ulang
-        builder: (context, setStateDialog) => AlertDialog(
-          title: const Text('Tambah Menu Es Teh Baru'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Nama Produk (Contoh: Teh Solo Milo)',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
+    if (!mounted || confirmed != true) return;
 
-                // DROPDOWN UKURAN GELAS (Mencegah input aneh-aneh)
-                InputDecorator(
-                  decoration: const InputDecoration(
-                    labelText: 'Ukuran Gelas',
-                    border: OutlineInputBorder(),
-                    contentPadding:
-                        EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: selectedSize,
-                      isExpanded: true,
-                      items: availableSizes.map((String size) {
-                        return DropdownMenuItem<String>(
-                          value: size,
-                          child: Text(size),
-                        );
-                      }).toList(),
-                      onChanged: (String? newValue) {
-                        if (newValue != null) {
-                          setStateDialog(() {
-                            selectedSize =
-                                newValue; // Update pilihan secara lokal di dalam dialog
-                          });
-                        }
-                      },
+    try {
+      await _inventoryDataSource.deleteProduct(product.id);
+
+      if (!mounted) return;
+
+      _reload();
+      _showMessage(
+        'Menu ${product.name} berhasil dihapus!',
+        type: NotificationType.success,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      _showMessage(
+        'Gagal menghapus menu: $e',
+        type: NotificationType.error,
+      );
+    }
+  }
+
+  // =========================
+  // INVENTORY CONTENT
+  // =========================
+
+  Widget _buildInventoryContent(List<ProductEntityData> products) {
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            children: [
+              LowStockBanner(
+                count: _countLowStock(products),
+              ),
+
+              const SizedBox(height: 22),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Semua menu',
+                    style: TextStyle(
+                      color: Color(0xFF3E2723),
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                ),
-
-                const SizedBox(height: 12),
-                TextField(
-                  controller: priceController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Harga Jual (Rp)',
-                    border: OutlineInputBorder(),
-                    prefixText: 'Rp ',
+                  Text(
+                    '${products.length} produk',
+                    style: const TextStyle(
+                      color: Color(0xFF777777),
+                      fontSize: 11,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: stockController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Stok Awal Gudang',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Batal', style: TextStyle(color: Colors.grey)),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1E6B45),
-                foregroundColor: Colors.white,
+                ],
               ),
-              onPressed: () async {
-                final name = nameController.text.trim();
-                final price = double.tryParse(priceController.text.trim());
-                final stock = int.tryParse(stockController.text.trim());
 
-                if (name.isEmpty || price == null || stock == null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content: Text('Semua kolom wajib diisi dengan benar!')),
-                  );
-                  return;
-                }
+              const SizedBox(height: 7),
 
-                // Eksekusi tambah produk dengan selectedSize dari dropdown
-                await _inventoryDataSource.addNewProduct(
-                  name: name,
-                  size: selectedSize, // <--- Menggunakan nilai dari dropdown
-                  price: price,
-                  initialStock: stock,
-                );
-
-                Navigator.pop(context);
-                setState(() {}); // Refresh list inventori
-
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                        'Menu baru "$name" ($selectedSize) berhasil ditambahkan! 🍵'),
-                    backgroundColor: Colors.green,
-                  ),
-                );
-              },
-              child: const Text('Simpan Menu'),
-            ),
-          ],
+              ...products.map(
+                (product) => InventoryProductItem(
+                  product: product,
+                  onOpname: () => _opnameProduct(product),
+                  onDelete: () => _deleteProduct(product),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
+
+        // Add menu button
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: ElevatedButton.icon(
+              onPressed: _addProduct,
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text(
+                'Tambah Menu Baru',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _green,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
-  void _showDeleteConfirmationDialog(ProductEntityData product) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Hapus Menu: ${product.name}?'),
-        content: Text(
-            'Menu "${product.name} (${product.size})" akan disembunyikan dari halaman kasir dan tidak bisa dijual lagi.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Batal', style: TextStyle(color: Colors.grey)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red, foregroundColor: Colors.white),
-            onPressed: () async {
-              // Eksekusi soft delete
-              await _inventoryDataSource.deleteProduct(product.id);
-
-              Navigator.pop(context);
-              setState(() {}); // Refresh list inventori
-
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                    content: Text('Menu ${product.name} berhasil dihapus!'),
-                    backgroundColor: Colors.red),
-              );
-            },
-            child: const Text('Hapus Menu'),
-          ),
-        ],
-      ),
-    );
-  }
+  // =========================
+  // BUILD
+  // =========================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
-      appBar: AppBar(
-        title: const Text('Inventori & Stok',
-            style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.brown,
-        foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () => setState(() {}),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: const Color(0xFF1E6B45),
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: const Text('Tambah Menu Baru'),
-        onPressed: () => _showAddProductDialog(),
-      ),
-      body: FutureBuilder<List<ProductEntityData>>(
-        future: _loadInventory(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-                child: CircularProgressIndicator(color: Colors.brown));
-          } else if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(child: Text('Belum ada produk di inventori.'));
-          }
+      backgroundColor: _background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            InventoryHeader(
+              onRefresh: _reload,
+            ),
 
-          final products = snapshot.data!;
-
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: products.length,
-            itemBuilder: (context, index) {
-              final product = products[index];
-              return Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.brown.shade100),
-                  boxShadow: [
-                    BoxShadow(
-                        color: Colors.brown.withOpacity(0.03),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2)),
-                  ],
-                ),
-                child: ListTile(
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  leading: CircleAvatar(
-                    backgroundColor: Colors.brown.shade50,
-                    child: const Text('📦'),
-                  ),
-                  title: Text(
-                    product.name,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 16),
-                  ),
-                  subtitle: Text(
-                      'Ukuran: ${product.size} | Harga: Rp ${product.price.toStringAsFixed(0)}'),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Tombol Edit Stok (Opname)
-                      IconButton(
-                        icon: const Icon(Icons.edit_note,
-                            color: Colors.brown, size: 28),
-                        tooltip: 'Sesuaikan Stok',
-                        onPressed: () => _showOpnameDialog(product),
+            Expanded(
+              child: FutureBuilder<List<ProductEntityData>>(
+                future: _inventoryFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState ==
+                      ConnectionState.waiting) {
+                    return const Center(
+                      child: CircularProgressIndicator(
+                        color: _green,
                       ),
+                    );
+                  }
 
-                      // ---> TOMBOL HAPUS / NONAKTIFKAN MENU <---
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline,
-                            color: Colors.red, size: 24),
-                        tooltip: 'Hapus Menu',
-                        onPressed: () => _showDeleteConfirmationDialog(product),
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Text(
+                        'Terjadi kesalahan: ${snapshot.error}',
                       ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          );
-        },
+                    );
+                  }
+
+                  final products = snapshot.data ?? [];
+
+                  if (products.isEmpty) {
+                    return const Center(
+                      child: Text(
+                        'Belum ada produk di inventori.',
+                        style: TextStyle(
+                          color: Color(0xFF777777),
+                        ),
+                      ),
+                    );
+                  }
+
+                  return _buildInventoryContent(products);
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
