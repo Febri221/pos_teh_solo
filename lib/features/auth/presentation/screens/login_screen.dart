@@ -6,6 +6,7 @@ import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
 import '../../../../core/database/app_database.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
@@ -21,17 +22,22 @@ class LoginScreen extends StatelessWidget {
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: BlocConsumer<AuthBloc, AuthState>(
-                listener: (context, state) {
+                listener: (context, state) async {
                   if (state is Authenticated) {
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setBool('is_logged_in', true);
+                    await prefs.setString('cashier_name', state.user.name);
                     Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => const MainNavigationScreen(),
+                        builder: (_) =>
+                            MainNavigationScreen(cashierName: state.user.name),
                       ),
                     );
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Selamat datang, ${state.user.name}! (${state.user.role})'),
+                        content: Text(
+                            'Selamat datang, ${state.user.name}! (${state.user.role})'),
                         backgroundColor: Colors.green,
                       ),
                     );
@@ -44,7 +50,7 @@ class LoginScreen extends StatelessWidget {
                     );
                   }
                 },
-               builder: (context, state) {
+                builder: (context, state) {
                   // Jika state adalah UsersLoadedForLogin, tampilkan form
                   if (state is UsersLoadedForLogin) {
                     if (state.users.isEmpty) {
@@ -57,8 +63,8 @@ class LoginScreen extends StatelessWidget {
                       );
                     }
                     return LoginFormWidget(users: state.users);
-                  } 
-                  
+                  }
+
                   // Jika gagal login, kita reload atau tampilkan pesan (bisa juga kita trigger load ulang atau pass list kosong kalau ada state tersimpan)
                   if (state is AuthLoginFailed) {
                     // Untuk amannya, kita kirim event load users lagi atau handle tampilannya
@@ -67,7 +73,8 @@ class LoginScreen extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(state.message, style: const TextStyle(color: Colors.red)),
+                          Text(state.message,
+                              style: const TextStyle(color: Colors.red)),
                           const SizedBox(height: 12),
                           ElevatedButton(
                             onPressed: () {
@@ -163,7 +170,8 @@ class _LoginFormWidgetState extends State<LoginFormWidget> {
           const SizedBox(height: 24),
 
           // Dropdown Pilih User (Sekarang di-handle lokal di StatefulWidget, dijamin bisa dipencet!)
-          const Text('Pilih Pengguna:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          const Text('Pilih Pengguna:',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -192,7 +200,8 @@ class _LoginFormWidgetState extends State<LoginFormWidget> {
           const SizedBox(height: 16),
 
           // Input PIN Angka
-          const Text('PIN Keamanan (4 Digit):', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          const Text('PIN Keamanan (4 Digit):',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
           const SizedBox(height: 8),
           TextField(
             controller: _pinController,
@@ -223,7 +232,9 @@ class _LoginFormWidgetState extends State<LoginFormWidget> {
             onPressed: () {
               if (selectedUser == null || _pinController.text.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Pilih user dan masukkan PIN terlebih dahulu!')),
+                  const SnackBar(
+                      content:
+                          Text('Pilih user dan masukkan PIN terlebih dahulu!')),
                 );
                 return;
               }

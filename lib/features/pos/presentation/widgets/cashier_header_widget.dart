@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'cashier_colors_widget.dart';
 
 class CashierHeader extends StatelessWidget {
-  const CashierHeader({super.key, required this.onLogout});
+  const CashierHeader({super.key});
 
-  final VoidCallback onLogout;
+
 
   @override
   Widget build(BuildContext context) {
@@ -38,20 +38,7 @@ class CashierHeader extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          OutlinedButton(
-            onPressed: onLogout,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: CashierColors.text,
-              side: const BorderSide(color: Color(0xFFE8DED4)),
-              backgroundColor: const Color(0xFFFCFAF7),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              minimumSize: const Size(0, 42),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-            ),
-            child: const Text('Keluar Akun'),
-          ),
+          
         ],
       ),
     );

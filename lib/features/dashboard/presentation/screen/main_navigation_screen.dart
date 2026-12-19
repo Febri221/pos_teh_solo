@@ -1,38 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:teh_solo_pos/features/report/presentation/screen/report_screen.dart';
-import 'package:teh_solo_pos/features/shift/presentation/screens/shift_screen.dart';
-import '../../../pos/presentation/screens/cashier_screen.dart';
+import '../../../account/presentation/screens/account_screen.dart';
+import '../../../pos/presentation/screens/cashier_screen.dart'; // Sesuaikan jika namanya CashierScreen / PosScreen
 import '../../../inventory/presentation/screens/inventory_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
-  const MainNavigationScreen({super.key});
+  final String cashierName; // Menerima nama dari LoginScreen
+  const MainNavigationScreen({super.key, required this.cashierName});
 
   @override
-  State<MainNavigationScreen> createState() => _MainNavigationPageState();
+  State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
-class _MainNavigationPageState extends State<MainNavigationScreen> {
+class _MainNavigationScreenState extends State<MainNavigationScreen> {
   // Index aktif untuk Bottom Navigation
   int _currentIndex = 0;
 
-  // Daftar halaman utama aplikasi POS Teh Solo
-  // Saat ini CashierPage sudah aktif, sisanya kita buatkan placeholder dulu
-  final List<Widget> _pages = [
-    const PosScreen(),
-    const InventoryScreen(),
-    const ReportScreen(),
-    const ShiftScreen(),
-  ];
+  // Daftar halaman utama aplikasi POS Teh Solo (diinisialisasi di initState agar bisa pakai widget.cashierName)
+  late final List<Widget> _pages;
+
+  @override
+  void initState() {
+    super.initState();
+    _pages = [
+      PosScreen(cashierName: widget.cashierName),
+      const InventoryScreen(),
+      const ReportScreen(),
+      AccountScreen(cashierName: widget.cashierName), // Mengoper nama kasir ke layar akun
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      
       body: IndexedStack(
         index: _currentIndex,
         children: _pages,
       ),
-
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white,
@@ -68,20 +72,20 @@ class _MainNavigationPageState extends State<MainNavigationScreen> {
               _buildNavItem(
                 index: 1,
                 icon: Icons.inventory_2_outlined,
-                activeIcon: Icons.inventory_2_outlined,
+                activeIcon: Icons.inventory_2,
                 label: 'Inventory',
               ),
               _buildNavItem(
                 index: 2,
                 icon: Icons.bar_chart_outlined,
-                activeIcon: Icons.bar_chart_outlined,
+                activeIcon: Icons.bar_chart,
                 label: 'Report',
               ),
               _buildNavItem(
                 index: 3,
-                icon: Icons.access_time_outlined,
-                activeIcon: Icons.access_time_outlined,
-                label: 'Shift',
+                icon: Icons.person_outline, // Diubah jadi ikon Akun
+                activeIcon: Icons.person,
+                label: 'Akun', // Diubah dari Shift jadi Akun sesuai desain baru
               ),
             ],
           ),
@@ -143,37 +147,6 @@ class _MainNavigationPageState extends State<MainNavigationScreen> {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-// Widget sementara untuk halaman yang belum dibuat (Placeholder)
-class PlaceholderPageWidget extends StatelessWidget {
-  final String title;
-  const PlaceholderPageWidget({super.key, required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.brown,
-        foregroundColor: Colors.white,
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.construction, size: 64, color: Colors.brown),
-            const SizedBox(height: 16),
-            Text(
-              'Halaman $title\nSegera Hadir di Milestone Berikutnya!',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, color: Colors.grey),
-            ),
-          ],
         ),
       ),
     );

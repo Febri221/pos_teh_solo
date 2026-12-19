@@ -20,7 +20,8 @@ import '../widgets/product_section_header_widget.dart';
 import '../widgets/product_size_filter_widget.dart';
 
 class PosScreen extends StatefulWidget {
-  const PosScreen({super.key});
+  final String cashierName;
+  const PosScreen({super.key, required this.cashierName});
 
   @override
   State<PosScreen> createState() => _CashierScreenState();
@@ -44,7 +45,7 @@ class _CashierScreenState extends State<PosScreen> {
           bottom: false,
           child: Column(
             children: [
-              CashierHeader(onLogout: _logout),
+              CashierHeader(),
               ProductSizeFilter(
                 selectedFilter: _selectedFilter,
                 onSelected: (value) => setState(() => _selectedFilter = value),
@@ -148,7 +149,7 @@ class _CashierScreenState extends State<PosScreen> {
       backgroundColor: Colors.transparent,
       builder: (_) => BlocProvider.value(
         value: blocContext.read<CartBloc>(),
-        child: const CartBottomSheet(),
+        child: CartBottomSheet(),
       ),
     );
     if (!blocContext.mounted) return;
