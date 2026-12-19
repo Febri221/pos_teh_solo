@@ -8,11 +8,13 @@ import 'transaction_detail_widget.dart';
 class TransactionCard extends StatelessWidget {
   final Order order;
   final List<OrderItem> items;
+  final VoidCallback? onTap;
 
   const TransactionCard({
     super.key,
     required this.order,
     required this.items,
+    this.onTap,
   });
 
   String get _formattedDate {

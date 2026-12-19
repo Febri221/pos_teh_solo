@@ -1,18 +1,21 @@
 import 'off_days_section_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'daily_revenue_breakdown_section_widget.dart';
 
 class MonthlySummaryCard extends StatelessWidget {
   final List<Map<String, dynamic>> monthOptions;
   final int selectedMonth;
   final int selectedYear;
   final ValueChanged<Map<String, dynamic>?> onMonthChanged;
+  final ValueChanged<DateTime> onDateTap;
 
   final double totalRevenue;
   final int activeDaysCount;
   final int totalOrdersCount;
   final int totalCups;
   final List<int> offDays;
+  final Map<int, double> dailyRevenueByDay;
 
   const MonthlySummaryCard({
     super.key,
@@ -25,6 +28,8 @@ class MonthlySummaryCard extends StatelessWidget {
     required this.totalOrdersCount,
     required this.totalCups,
     required this.offDays,
+    required this.dailyRevenueByDay,
+    required this.onDateTap,
   });
 
   String get _formattedRevenue {
@@ -38,9 +43,7 @@ class MonthlySummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final selectedOption = monthOptions.firstWhere(
-      (item) =>
-          item['month'] == selectedMonth &&
-          item['year'] == selectedYear,
+      (item) => item['month'] == selectedMonth && item['year'] == selectedYear,
     );
 
     return Container(
@@ -82,7 +85,6 @@ class MonthlySummaryCard extends StatelessWidget {
                         size: 20,
                       ),
                     ),
-
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -120,9 +122,7 @@ class MonthlySummaryCard extends StatelessWidget {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 20),
-
                 const Text(
                   'Total pendapatan bulan ini',
                   style: TextStyle(
@@ -130,9 +130,7 @@ class MonthlySummaryCard extends StatelessWidget {
                     color: Color(0xFF777777),
                   ),
                 ),
-
                 const SizedBox(height: 4),
-
                 Text(
                   _formattedRevenue,
                   style: const TextStyle(
@@ -141,9 +139,7 @@ class MonthlySummaryCard extends StatelessWidget {
                     color: Color(0xFF1E6B45),
                   ),
                 ),
-
                 const SizedBox(height: 20),
-
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -161,13 +157,11 @@ class MonthlySummaryCard extends StatelessWidget {
                           label: 'Aktif berjualan',
                         ),
                       ),
-
                       Container(
                         width: 1,
                         height: 42,
                         color: const Color(0xFFE5E5E5),
                       ),
-
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.only(left: 12),
@@ -183,9 +177,14 @@ class MonthlySummaryCard extends StatelessWidget {
               ],
             ),
           ),
-
           OffDaysSection(
             offDays: offDays,
+          ),
+          DailyRevenueBreakdownSection(
+            selectedMonth: selectedMonth,
+            selectedYear: selectedYear,
+            dailyRevenueByDay: dailyRevenueByDay,
+            onDateTap: onDateTap,
           ),
         ],
       ),

@@ -18,7 +18,7 @@ class _MainNavigationPageState extends State<MainNavigationScreen> {
   // Daftar halaman utama aplikasi POS Teh Solo
   // Saat ini CashierPage sudah aktif, sisanya kita buatkan placeholder dulu
   final List<Widget> _pages = [
-    const CashierScreen(),
+    const PosScreen(),
     const InventoryScreen(),
     const ReportScreen(),
     const ShiftScreen(),

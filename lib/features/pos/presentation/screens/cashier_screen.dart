@@ -19,14 +19,14 @@ import '../widgets/product_grid_widget.dart';
 import '../widgets/product_section_header_widget.dart';
 import '../widgets/product_size_filter_widget.dart';
 
-class CashierScreen extends StatefulWidget {
-  const CashierScreen({super.key});
+class PosScreen extends StatefulWidget {
+  const PosScreen({super.key});
 
   @override
-  State<CashierScreen> createState() => _CashierScreenState();
+  State<PosScreen> createState() => _CashierScreenState();
 }
 
-class _CashierScreenState extends State<CashierScreen> {
+class _CashierScreenState extends State<PosScreen> {
   String _selectedFilter = 'Semua';
 
   @override
