@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'core/di/injection.dart';
+import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/screens/login_screen.dart';
 import 'features/dashboard/presentation/screen/main_navigation_screen.dart'; // Sesuaikan jika nama file navigasinya MainNavigationScreen
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -30,8 +31,8 @@ class TehSoloApp extends StatelessWidget {
   final bool isLoggedIn;
   final String cashierName;
   const TehSoloApp({
-    super.key, 
-    required this.isLoggedIn, 
+    super.key,
+    required this.isLoggedIn,
     required this.cashierName,
   });
 
@@ -40,14 +41,11 @@ class TehSoloApp extends StatelessWidget {
     return MaterialApp(
       title: 'POS Teh Solo',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.brown),
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light,
       // 2. JIKA SUDAH LOGIN, LANGSUNG KE HALAMAN UTAMA. JIKA BELUM, KE LOGIN SCREEN.
-      home: isLoggedIn 
-          ? MainNavigationScreen(cashierName: cashierName) 
-          : const LoginScreen(), 
+      home: isLoggedIn
+          ? MainNavigationScreen(cashierName: cashierName)
+          : const LoginScreen(),
     );
   }
 }

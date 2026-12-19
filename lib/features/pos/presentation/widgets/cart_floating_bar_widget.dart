@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import 'cashier_colors_widget.dart';
+import 'cashier_formatters.dart';
 
 class CartFloatingBar extends StatelessWidget {
   const CartFloatingBar({
@@ -16,46 +17,74 @@ class CartFloatingBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Material(
-      color: CashierColors.darkGreen,
-      elevation: 5,
-      shadowColor: const Color(0x33223C2B),
-      borderRadius: BorderRadius.circular(13),
+      color: theme.colorScheme.primary,
+      elevation: 4,
+      shadowColor: theme.colorScheme.primary.withValues(alpha: 0.18),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(13),
-        child: SizedBox(
-          height: 52,
+        borderRadius: BorderRadius.circular(12),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
               children: [
-                Container(
-                  height: 10,
-                  constraints: const BoxConstraints(minWidth: 23, minHeight: 25),
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.20),
-                    borderRadius: BorderRadius.circular(5),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 24,
+                    minHeight: 24,
                   ),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color:
+                          theme.colorScheme.onPrimary.withValues(alpha: 0.20),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Center(
+                        child: Text(
+                          '$itemCount',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: theme.colorScheme.onPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
                   child: Text(
-                    '$itemCount',
-                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+                    'Lihat Pesanan',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.onPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Text(
-                  'Lihat Pesanan',
-                  style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
-                ),
-                const Spacer(),
                 Text(
-                  'Rp ${totalPrice.toStringAsFixed(0)}',
-                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800),
+                  formatRupiah(totalPrice),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: theme.colorScheme.onPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward, color: Colors.white, size: 16),
+                Icon(
+                  LucideIcons.arrowRight,
+                  color: theme.colorScheme.onPrimary,
+                  size: 18,
+                ),
               ],
             ),
           ),

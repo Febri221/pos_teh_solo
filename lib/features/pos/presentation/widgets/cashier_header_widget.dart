@@ -1,44 +1,45 @@
 import 'package:flutter/material.dart';
 
-import 'cashier_colors_widget.dart';
-
 class CashierHeader extends StatelessWidget {
-  const CashierHeader({super.key});
+  const CashierHeader({super.key, required this.cashierName});
 
-
+  final String cashierName;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
       width: double.infinity,
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(20, 16, 18, 14),
+      color: theme.colorScheme.surface,
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Mau pesan apa?',
-                  style: TextStyle(
-                    color: CashierColors.text,
+                  style: theme.textTheme.titleLarge?.copyWith(
                     fontSize: 20,
                     height: 1.2,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.45,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
+                    color: theme.colorScheme.onSurface,
                   ),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
-                  'Halo, Owner. Semangat jualannya!',
-                  style: TextStyle(color: CashierColors.muted, fontSize: 12),
+                  'Halo, $cashierName. Semangat jualannya!',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
                 ),
               ],
             ),
           ),
-          
         ],
       ),
     );

@@ -13,7 +13,6 @@ import '../bloc/cart_state.dart';
 import '../widgets/cart_bottom_sheet.dart';
 
 import '../widgets/cart_floating_bar_widget.dart';
-import '../widgets/cashier_colors_widget.dart';
 import '../widgets/cashier_header_widget.dart';
 import '../widgets/product_grid_widget.dart';
 import '../widgets/product_section_header_widget.dart';
@@ -29,6 +28,13 @@ class PosScreen extends StatefulWidget {
 
 class _CashierScreenState extends State<PosScreen> {
   String _selectedFilter = 'Semua';
+  final ScrollController _productScrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _productScrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,12 +46,12 @@ class _CashierScreenState extends State<PosScreen> {
         BlocProvider<CartBloc>(create: (_) => sl<CartBloc>()),
       ],
       child: Scaffold(
-        backgroundColor: CashierColors.canvas,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         body: SafeArea(
           bottom: false,
           child: Column(
             children: [
-              CashierHeader(),
+              CashierHeader(cashierName: widget.cashierName),
               ProductSizeFilter(
                 selectedFilter: _selectedFilter,
                 onSelected: (value) => setState(() => _selectedFilter = value),
@@ -55,8 +61,7 @@ class _CashierScreenState extends State<PosScreen> {
                   builder: (context, state) {
                     if (state is ProductLoading) {
                       return const Center(
-                        child: CircularProgressIndicator(
-                            color: CashierColors.green),
+                        child: CircularProgressIndicator(),
                       );
                     }
                     if (state is ProductError) {
@@ -66,61 +71,126 @@ class _CashierScreenState extends State<PosScreen> {
                           child: Text(
                             'Gagal memuat produk: ${state.message}',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: CashierColors.text),
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                  color:
+                                      Theme.of(context).colorScheme.onSurface,
+                                ),
                           ),
                         ),
                       );
                     }
-                   if (state is ProductLoaded) {
+                    if (state is ProductLoaded) {
                       // Fungsi helper normalisasi agar selaras dengan ProductCardWidget
                       String normalizeSize(String size) {
                         final normalized = size.toLowerCase();
-                        if (normalized.contains('jumbo') || normalized.contains('besar')) return 'jumbo';
-                        if (normalized.contains('sedang')) return 'sedang';
+                        if (normalized.contains('jumbo') ||
+                            normalized.contains('besar')) {
+                          return 'jumbo';
+                        }
+                        if (normalized.contains('sedang')) {
+                          return 'sedang';
+                        }
                         return 'kecil'; // 'regular' atau teks lain otomatis masuk kategori kecil
                       }
 
                       final targetFilter = _selectedFilter == 'Semua'
                           ? 'semua'
-                          : _selectedFilter.split('·').first.trim().toLowerCase();
+                          : _selectedFilter
+                              .split('·')
+                              .first
+                              .trim()
+                              .toLowerCase();
 
                       final products = _selectedFilter == 'Semua'
                           ? state.products
                           : state.products.where((product) {
-                              return normalizeSize(product.size.toString()) == targetFilter;
+                              return normalizeSize(product.size.toString()) ==
+                                  targetFilter;
                             }).toList();
 
-                      return Column(
-                        children: [
-                          ProductSectionHeader(productCount: products.length),
-                          Expanded(
-                            child: Stack(
-                              children: [
-                                ProductGrid(
-                                  products: products,
-                                  onProductTap: (product) {
-                                    context
-                                        .read<CartBloc>()
-                                        .add(AddToCart(product));
-                                  },
-                                ),
-                                Positioned(
-                                  left: 16,
-                                  right: 16,
-                                  bottom: 12,
-                                  child: BlocBuilder<CartBloc, CartState>(
-                                    builder: (cartContext, cartState) =>
-                                        CartFloatingBar(
-                                      itemCount: cartState.totalItemCount,
-                                      totalPrice: cartState.totalPrice,
-                                      onPressed: () => _openCart(cartContext),
+                      return LayoutBuilder(
+                        builder: (context, constraints) {
+                          final isTablet = constraints.maxWidth >= 600;
+                          final cartPanelWidth = (constraints.maxWidth * 0.36)
+                              .clamp(280.0, 380.0)
+                              .toDouble();
+
+                          return BlocBuilder<CartBloc, CartState>(
+                            builder: (cartContext, cartState) {
+                              final quantities = {
+                                for (final item in cartState.items)
+                                  item.product.id: item.quantity,
+                              };
+                              final productGrid = ProductGrid(
+                                products: products,
+                                productQuantities: quantities,
+                                bottomPadding: isTablet ? 16 : 104,
+                                controller: _productScrollController,
+                                onProductTap: (product) {
+                                  cartContext
+                                      .read<CartBloc>()
+                                      .add(AddToCart(product));
+                                },
+                              );
+
+                              if (isTablet) {
+                                return Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        children: [
+                                          ProductSectionHeader(
+                                            productCount: products.length,
+                                          ),
+                                          Expanded(child: productGrid),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    SizedBox(
+                                      width: cartPanelWidth,
+                                      child: CartBottomSheet(
+                                        embedded: true,
+                                        onAddMore: _scrollProductsToTop,
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              }
+
+                              return Column(
+                                children: [
+                                  ProductSectionHeader(
+                                    productCount: products.length,
+                                  ),
+                                  Expanded(
+                                    child: Stack(
+                                      children: [
+                                        productGrid,
+                                        Positioned(
+                                          left: 16,
+                                          right: 16,
+                                          bottom: 12,
+                                          child: CartFloatingBar(
+                                            itemCount: cartState.totalItemCount,
+                                            totalPrice: cartState.totalPrice,
+                                            onPressed: () =>
+                                                _openCart(cartContext),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                                ],
+                              );
+                            },
+                          );
+                        },
                       );
                     }
                     return const SizedBox.shrink();
@@ -140,6 +210,16 @@ class _CashierScreenState extends State<PosScreen> {
       MaterialPageRoute(builder: (_) => const LoginScreen()),
       (_) => false,
     );
+  }
+
+  void _scrollProductsToTop() {
+    if (_productScrollController.hasClients) {
+      _productScrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    }
   }
 
   Future<void> _openCart(BuildContext blocContext) async {

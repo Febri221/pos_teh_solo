@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'cashier_colors_widget.dart';
-
 class ProductSectionHeader extends StatelessWidget {
   const ProductSectionHeader({super.key, required this.productCount});
 
@@ -9,23 +7,29 @@ class ProductSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
-      color: CashierColors.canvas,
-      padding: const EdgeInsets.fromLTRB(20, 13, 20, 10),
+      color: theme.colorScheme.surface,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
       child: Row(
         children: [
-          const Text(
+          Text(
             'Menu minuman',
-            style: TextStyle(
-              color: CashierColors.text,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: theme.colorScheme.onSurface,
               fontSize: 14,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const Spacer(),
           Text(
             '$productCount menu tersedia',
-            style: const TextStyle(color: CashierColors.muted, fontSize: 11),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontSize: 12,
+            ),
           ),
         ],
       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../data/repositories/order_repository.dart';
@@ -13,7 +14,14 @@ import 'cart_order_summary_widget.dart';
 import 'cart_payment_method_selector_widget.dart';
 
 class CartBottomSheet extends StatefulWidget {
-  const CartBottomSheet({super.key});
+  const CartBottomSheet({
+    super.key,
+    this.embedded = false,
+    this.onAddMore,
+  }) : assert(!embedded || onAddMore != null);
+
+  final bool embedded;
+  final VoidCallback? onAddMore;
 
   @override
   State<CartBottomSheet> createState() => _CartBottomSheetState();
@@ -23,214 +31,242 @@ class _CartBottomSheetState extends State<CartBottomSheet> {
   String _selectedPaymentMethod = 'Tunai';
   bool _isCheckingOut = false;
 
-  static const _green = Color(0xFF206B49);
-  static const _text = Color(0xFF382F2B);
-  static const _muted = Color(0xFF89837F);
-
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final screenHeight = MediaQuery.sizeOf(context).height;
-final state = context.watch<CartBloc>().state;
+    final state = context.watch<CartBloc>().state;
 
-return AnimatedContainer(
-  duration: const Duration(milliseconds: 250),
-  curve: Curves.easeInOut,
-  height: state.items.isEmpty
-      ? screenHeight * 0.68
-      : screenHeight * 0.92,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(24),
-          bottom: Radius.circular(24),
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: SafeArea(
-        top: false,
-        child: BlocBuilder<CartBloc, CartState>(
-          builder: (context, state) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 18, 16, 12),
-                  child: Row(
-                    children: [
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Detail pesanan',
-                              style: TextStyle(
-                                color: _text,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                              ),
+    final panelContent = SafeArea(
+      top: false,
+      child: BlocBuilder<CartBloc, CartState>(
+        builder: (context, state) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 16, 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Detail pesanan',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: theme.colorScheme.onSurface,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
                             ),
-                            SizedBox(height: 8),
-                            Text(
-                              'Pastikan pesanan pelanggan sudah sesuai',
-                              style: TextStyle(color: _muted, fontSize: 11),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Pastikan pesanan pelanggan sudah sesuai',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      InkWell(
-  onTap: () => Navigator.pop(context),
-  borderRadius: BorderRadius.circular(6),
-  child: const SizedBox(
-    width: 32,
-    height: 42,
-    child: Icon(
-      Icons.close,
-      color: _muted,
-      size: 22,
-    ),
-  ),
-),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: ListView(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    children: [
-                      if (state.items.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 48),
-                          child: Center(
-                            child: Column(
-                              children: [
-                                Text(
-                                  'Belum ada pesanan.',
-                                  style: TextStyle(
-                                    color: _muted,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                SizedBox(height: 4),
-                                Text(
-                                  'Pilih minuman dari menu kasir.',
-                                  style: TextStyle(
-                                    color: _muted,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                      else
-                        ...state.items.map(
-                          (item) => CartItemTile(
-                            item: item,
-                            onDecrease: () => context
-                                .read<CartBloc>()
-                                .add(RemoveFromCart(item.product)),
-                            onIncrease: () => context
-                                .read<CartBloc>()
-                                .add(AddToCart(item.product)),
-                          ),
-                        ),
-                      const SizedBox(height: 10),
-                      CartAddItemButton(
+                    ),
+                    if (!widget.embedded)
+                      IconButton(
                         onPressed: () => Navigator.pop(context),
+                        tooltip: 'Tutup pesanan',
+                        icon: Icon(
+                          LucideIcons.x,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
                       ),
-                      const SizedBox(height: 12),
-                    ],
-                  ),
+                  ],
                 ),
-                const Divider(height: 1, color: Color(0xFFECEAE7)),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      CartOrderSummary(
-                        itemCount: state.totalItemCount,
-                        totalPrice: state.totalPrice,
-                      ),
-                      const SizedBox(height: 14),
-                      const Text(
-                        'Metode pembayaran',
-                        style: TextStyle(
-                          color: _text,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  children: [
+                    if (state.items.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 48),
+                        child: Center(
+                          child: Column(
+                            children: [
+                              Text(
+                                'Belum ada pesanan.',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Pilih minuman dari menu kasir.',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else
+                      ...state.items.map(
+                        (item) => CartItemTile(
+                          item: item,
+                          onDecrease: () => context
+                              .read<CartBloc>()
+                              .add(RemoveFromCart(item.product)),
+                          onIncrease: () => context
+                              .read<CartBloc>()
+                              .add(AddToCart(item.product)),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      CartPaymentMethodSelector(
-                        selectedMethod: _selectedPaymentMethod,
-                        onChanged: (method) => setState(
-                          () => _selectedPaymentMethod = method,
-                        ),
+                    const SizedBox(height: 12),
+                    CartAddItemButton(
+                      onPressed: widget.embedded
+                          ? widget.onAddMore!
+                          : () => Navigator.pop(context),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ),
+              ),
+              Divider(height: 1, color: theme.colorScheme.outlineVariant),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CartOrderSummary(
+                      itemCount: state.totalItemCount,
+                      totalPrice: state.totalPrice,
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Metode pembayaran',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.w600,
                       ),
-                      const SizedBox(height: 14),
-                      SizedBox(
+                    ),
+                    const SizedBox(height: 12),
+                    CartPaymentMethodSelector(
+                      selectedMethod: _selectedPaymentMethod,
+                      onChanged: (method) => setState(
+                        () => _selectedPaymentMethod = method,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: SizedBox(
                         width: double.infinity,
-                        height: 48,
                         child: ElevatedButton(
                           onPressed: state.items.isEmpty || _isCheckingOut
                               ? null
                               : () => _checkout(context, state),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: _green,
-                            disabledBackgroundColor: _green.withOpacity(0.45),
-                            foregroundColor: Colors.white,
+                            backgroundColor: theme.colorScheme.primary,
+                            disabledBackgroundColor: const Color(0xFF78716C),
+                            foregroundColor: theme.colorScheme.onPrimary,
+                            disabledForegroundColor:
+                                theme.colorScheme.onPrimary,
                             elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(11),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                           ),
                           child: _isCheckingOut
-                              ? const SizedBox(
-                                  width: 19,
-                                  height: 19,
+                              ? SizedBox(
+                                  width: 20,
+                                  height: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Colors.white,
+                                    color: theme.colorScheme.onPrimary,
                                   ),
                                 )
-                              : const Row(
+                              : Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Text(
-                                      'Selesaikan pembayaran',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
+                                    Flexible(
+                                      child: Text(
+                                        'Selesaikan pembayaran',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.labelLarge
+                                            ?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: theme.colorScheme.onPrimary,
+                                        ),
                                       ),
                                     ),
-                                    SizedBox(width: 9),
-                                    Icon(Icons.arrow_forward, size: 16),
+                                    const SizedBox(width: 9),
+                                    Icon(
+                                      LucideIcons.arrowRight,
+                                      size: 18,
+                                      color: theme.colorScheme.onPrimary,
+                                    ),
                                   ],
                                 ),
                         ),
                       ),
-                      const SizedBox(height: 9),
-                      const Center(
-                        child: Text(
-                          'Tersimpan lokal, bahkan saat offline',
-                          style: TextStyle(color: _muted, fontSize: 10),
+                    ),
+                    const SizedBox(height: 12),
+                    Center(
+                      child: Text(
+                        'Tersimpan lokal, bahkan saat offline',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            );
-          },
-        ),
+              ),
+            ],
+          );
+        },
       ),
+    );
+
+    final decoration = BoxDecoration(
+      color: theme.colorScheme.surfaceContainerLowest,
+      borderRadius: widget.embedded
+          ? BorderRadius.circular(16)
+          : const BorderRadius.vertical(
+              top: Radius.circular(24),
+            ),
+    );
+
+    if (widget.embedded) {
+      return Container(
+        decoration: decoration,
+        clipBehavior: Clip.antiAlias,
+        child: panelContent,
+      );
+    }
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeInOut,
+      height: state.items.isEmpty ? screenHeight * 0.68 : screenHeight * 0.92,
+      decoration: decoration,
+      clipBehavior: Clip.antiAlias,
+      child: panelContent,
     );
   }
 
-  
   Future<void> _checkout(BuildContext context, CartState state) async {
     setState(() => _isCheckingOut = true);
     try {
@@ -244,12 +280,12 @@ return AnimatedContainer(
       );
 
       if (!mounted) return;
-      Navigator.pop(context);
+      if (!widget.embedded) Navigator.pop(context);
       context.read<CartBloc>().add(ClearCart());
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Transaksi Berhasil ($_selectedPaymentMethod)! 🎉'),
-          backgroundColor: _green,
+          backgroundColor: Theme.of(context).colorScheme.primary,
         ),
       );
     } catch (error) {
@@ -257,7 +293,7 @@ return AnimatedContainer(
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Gagal transaksi: $error'),
-          backgroundColor: Colors.red.shade700,
+          backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
     } finally {

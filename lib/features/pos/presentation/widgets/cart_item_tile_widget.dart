@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'product_card_widget.dart';
+import 'cashier_formatters.dart';
 
 class CartItemTile extends StatelessWidget {
   const CartItemTile({
@@ -14,46 +16,44 @@ class CartItemTile extends StatelessWidget {
   final VoidCallback onDecrease;
   final VoidCallback onIncrease;
 
-  static const _green = Color(0xFF206B49);
-  static const _text = Color(0xFF382F2B);
-  static const _muted = Color(0xFF89837F);
-
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final product = item.product;
     final size = product.size.toString();
     final price = (product.price as num).toDouble();
     final cupColor = _cupColor(size);
 
     return Container(
-      padding: const EdgeInsets.only(top: 8, bottom: 12),
-      margin: const EdgeInsets.only(bottom: 2),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFFF0EEEB))),
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
       ),
       child: Column(
         children: [
           Row(
             children: [
               Container(
-                width: 50,
-                height: 48,
+                width: 56,
+                height: 56,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF5F1EA),
+                  color: const Color(0xFFF5F0E9),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Center(
                   child: FittedBox(
                     fit: BoxFit.contain,
                     child: SizedBox(
-                      width: 54,
-                      height: 48,
+                      width: 56,
+                      height: 52,
                       child: TeaCupIllustration(color: cupColor),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 11),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,54 +62,66 @@ class CartItemTile extends StatelessWidget {
                       product.name.toString(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: _text,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '$size · ${_ounce(size)}',
-                      style: const TextStyle(color: _muted, fontSize: 10),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                 child: Text(
-                  'Rp ${price.toStringAsFixed(0)}',
-                  style: const TextStyle(
-                    color: _green,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
+                  formatRupiah(price),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
               _QuantityButton(
-                icon: Icons.remove,
+                icon: LucideIcons.minus,
                 onPressed: onDecrease,
                 isDecrease: true,
               ),
-              SizedBox(
-                width: 29,
-                child: Center(
-                  child: Text(
-                    '${item.quantity}',
-                    style: const TextStyle(
-                      color: _text,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Center(
+                    child: Text(
+                      '${item.quantity}',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
               ),
-              _QuantityButton(icon: Icons.add, onPressed: onIncrease),
+              _QuantityButton(
+                icon: LucideIcons.plus,
+                onPressed: onIncrease,
+              ),
             ],
           ),
         ],
@@ -147,29 +159,33 @@ class _QuantityButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Material(
-      color: isDecrease ? Colors.white : const Color(0xFFEAF3ED),
+      color: isDecrease
+          ? theme.colorScheme.surfaceContainerLowest
+          : theme.colorScheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(9),
       child: InkWell(
         onTap: onPressed,
         borderRadius: BorderRadius.circular(9),
-        child: Container(
-          width: 39,
-          height: 39,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(
-              color: isDecrease
-                  ? const Color(0xFFE8E6E3)
-                  : const Color(0xFFEAF3ED),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(
+                color: isDecrease
+                    ? theme.colorScheme.outline
+                    : theme.colorScheme.surfaceContainerHighest,
+              ),
             ),
-          ),
-          child: Icon(
-            icon,
-            size: 15,
-            color: isDecrease
-                ? const Color(0xFF9B928C)
-                : const Color(0xFF4D8A69),
+            child: Icon(
+              icon,
+              size: 16,
+              color: isDecrease
+                  ? theme.colorScheme.secondary
+                  : theme.colorScheme.primary,
+            ),
           ),
         ),
       ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class CartPaymentMethodSelector extends StatelessWidget {
   const CartPaymentMethodSelector({
@@ -10,8 +11,6 @@ class CartPaymentMethodSelector extends StatelessWidget {
   final String selectedMethod;
   final ValueChanged<String> onChanged;
 
-  static const _green = Color(0xFF39805A);
-
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -19,7 +18,7 @@ class CartPaymentMethodSelector extends StatelessWidget {
         Expanded(
           child: _PaymentMethodOption(
             label: 'Tunai (Cash)',
-            icon: Icons.payments,
+            icon: LucideIcons.banknote,
             selected: selectedMethod == 'Tunai',
             onTap: () => onChanged('Tunai'),
           ),
@@ -28,7 +27,7 @@ class CartPaymentMethodSelector extends StatelessWidget {
         Expanded(
           child: _PaymentMethodOption(
             label: 'QRIS',
-            icon: Icons.qr_code_2,
+            icon: LucideIcons.qrCode,
             selected: selectedMethod == 'QRIS',
             onTap: () => onChanged('QRIS'),
           ),
@@ -53,41 +52,54 @@ class _PaymentMethodOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const selectedColor = Color(0xFF1E6B45);
+    const selectedBackground = Color(0xFFEDF4ED);
+    const unselectedBorder = Color(0xFFE7E5E4);
+    const unselectedText = Color(0xFF57534E);
     return Material(
-      color: selected ? const Color(0xFFEDF4EF) : Colors.white,
+      color: selected
+          ? selectedBackground
+          : theme.colorScheme.surfaceContainerLowest,
       borderRadius: BorderRadius.circular(11),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(11),
-        child: Container(
-          height: 42,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(11),
-            border: Border.all(
-              color: selected
-                  ? const Color(0xFF6DA685)
-                  : const Color(0xFFE9E7E4),
-              width: selected ? 1.3 : 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(
+                color: selected ? selectedColor : unselectedBorder,
+              ),
             ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 13,
-                color: selected ? const Color(0xFF39805A) : const Color(0xFF77716D),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    size: 16,
+                    color: selected ? selectedColor : unselectedText,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: selected ? selectedColor : unselectedText,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 5),
-              Text(
-                label,
-                style: TextStyle(
-                  color: selected ? const Color(0xFF39805A) : const Color(0xFF77716D),
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
